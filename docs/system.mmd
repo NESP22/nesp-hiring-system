@@ -1,0 +1,16 @@
+%% nesp-hiring-system: trigger -> input -> output -> who uses it. System names only, no personal data.
+flowchart LR
+  T1["Render auto-deploy on push to master (checks pass)"] --> W["nesp-hiring-web (OpenCATS web app)"]
+  T2["Render cron: nesp-board-intake-scheduler<br/>0 12,13,22,23 * * *"] --> B["scripts/nesp_board_intake_scheduler.php"]
+  T3["Render cron: nesp-questionnaire-reminders<br/>0 13,14 * * *"] --> Q["scripts/nesp_questionnaire_reminders.php"]
+  DB[("MariaDB: cats")] --> W
+  B --> DB
+  Q --> DB
+  C["Candidate applications, resumes"] --> W
+  J["Job orders, companies, contacts"] --> W
+  W --> U["Dashboard, reports,<br/>screening questionnaires"]
+  B --> M["Board intake scheduler output"]
+  Q --> R["Questionnaire reminders"]
+  U --> H(["the owner and NESP hiring team"])
+  M --> H
+  R --> H
