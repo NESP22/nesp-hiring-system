@@ -1,16 +1,15 @@
 # SPEC: nesp-hiring-system
 
-Status: **LIVE** on Render (production blueprint in [`render.yaml`](render.yaml)).
+Status: **UNKNOWN**. A Render production blueprint exists ([`render.yaml`](render.yaml)), but nothing in the repo proves the services are live.
 
 ## What it does
-Open-source applicant tracking system (ATS) and recruitment CRM based on OpenCATS, customized for NESP. Tracks candidates, job orders, companies, contacts, and hiring workflows including questionnaires, phone screens, and interview scheduling.
+Applicant tracking system (ATS) and recruitment CRM built on the open-source OpenCATS project, customized for NESP. Tracks candidates, job orders, companies, contacts, and hiring workflows including questionnaires, phone screens, and interview scheduling.
 - Core ATS: [`README.md`](README.md), [`index.php`](index.php)
 - NESP customizations: [`lib/NESPWorkflow.php`](lib/NESPWorkflow.php), [`modules/nesp/`](modules/nesp/)
 
 ## Who relies on it
 The owner and the NESP hiring team use the web interface to manage recruiting. Backend cron jobs run for board intake and questionnaire reminders without human action.
-- Owner walkthrough: [`docs/nesp/CRAIG_OWNER_WALKTHROUGH.md`](docs/nesp/CRAIG_OWNER_WALKTHROUGH.md)
-- Daily hiring checklist: [`docs/nesp/CRAIG_DAILY_HIRING_CHECKLIST.md`](docs/nesp/CRAIG_DAILY_HIRING_CHECKLIST.md)
+- Owner walkthrough and daily hiring checklist: in [`docs/nesp/`](docs/nesp/)
 
 ## Who maintains it
 The owner owns the system. Maintenance is by agents following repo rules in [`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md). CI/CD pipeline runs on GitHub Actions.
