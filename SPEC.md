@@ -33,6 +33,7 @@ The owner owns the system. Maintenance is by agents following repo rules in [`AG
 Nothing automated outside Render depends on it. It is a standalone ATS. The repo health workflow runs weekly and on pushes ([`.github/workflows/repo-health.yml`](.github/workflows/repo-health.yml)). If it stopped, the owner and the hiring team lose the ATS interface and scheduled reminders.
 
 ## How to know the main job worked
+- To verify repository documentation, open the [Doc check run history](https://github.com/NESP22/nesp-hiring-system/actions/workflows/doc-check.yml). Match a successful push run to the commit on `master`. A pull request run verifies the proposed revision. GitHub Actions was re-enabled on December 7, 2026. The `master` workflow listens for pushes, so enabling the repository setting by itself produces no run.
 - The Render web service `nesp-hiring-web` health check at `/render-health.txt` returns HTTP 200 (configured in [`render.yaml`](render.yaml)). This is the primary observable sign that the main web app is up.
 
 ## Limits and open gaps
