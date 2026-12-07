@@ -42,10 +42,11 @@ export function checkLinks(markdown, root, label) {
   return bad;
 }
 
-// The file part of a link, decoded; null when it cannot be a file name (bad % escape, NUL byte, absolute path).
+// The file part of a link (before any ?query or #anchor), decoded; null when it cannot be a file name
+// (bad % escape, NUL byte, absolute path).
 function linkFile(target) {
   let file;
-  try { file = decodeURIComponent(target.split("#")[0]); } catch { return null; }
+  try { file = decodeURIComponent(target.split(/[?#]/u)[0]); } catch { return null; }
   return file.includes("\0") || path.isAbsolute(file) ? null : file;
 }
 
@@ -79,7 +80,8 @@ export function mermaidProblem(file, e) {
 
 export function specRuleViolations(changedFiles, prBody) {
   if (changedFiles.some((f) => f === "SPEC.md" || f === "docs/system.mmd")) return [];
-  if (/^Spec: no change needed\s*[-:]\s*\S.{3,}/imu.test(prBody || "")) return [];
+  // Any reason on the same line counts ("- CI" is enough); an empty reason does not.
+  if (/^Spec: no change needed[ \t]*[-:][ \t]*\S/imu.test(prBody || "")) return [];
   return changedFiles.filter((f) => SPEC_TRIGGERS.some((re) => re.test(f)));
 }
 
