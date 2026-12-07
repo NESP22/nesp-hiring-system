@@ -15,6 +15,7 @@ The owner and the NESP hiring team use the web interface to manage recruiting. B
 The owner owns the system. Maintenance is by agents following repo rules in [`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md). CI/CD pipeline runs on GitHub Actions.
 
 ## What starts it
+- GitHub validates the current pull request title when the PR opens, its title or description changes, new commits arrive, or it reopens. The [title workflow](.github/workflows/pr-title-validation.yml) uses read-only pull request access and accepts the configured change types without a scope.
 - Render auto-deploy on push to `master` when CI checks pass: [`render.yaml`](render.yaml) (`autoDeployTrigger: checksPass`) and CI workflow [`ci.yml`](.github/workflows/ci.yml).
 - Render cron `nesp-board-intake-scheduler`: schedule `0 12,13,22,23 * * *`, runs [`scripts/nesp_board_intake_scheduler.php`](scripts/nesp_board_intake_scheduler.php) ([`render.yaml`](render.yaml)).
 - Render cron `nesp-questionnaire-reminders`: schedule `0 13,14 * * *`, runs [`scripts/nesp_questionnaire_reminders.php`](scripts/nesp_questionnaire_reminders.php) ([`render.yaml`](render.yaml)).
