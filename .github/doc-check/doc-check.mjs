@@ -41,18 +41,33 @@ export function checkLinks(markdown, root, label) {
   return bad;
 }
 
-function decodeOrNull(s) {
-  try { return decodeURIComponent(s); } catch { return null; }
+// The file part of a link, decoded; null when it cannot be a file name (bad % escape, NUL byte, absolute path).
+function linkFile(target) {
+  let file;
+  try { file = decodeURIComponent(target.split("#")[0]); } catch { return null; }
+  return file.includes("\0") || path.isAbsolute(file) ? null : file;
+}
+
+// "..foo.md" is a file name inside the checkout; only a whole ".." path segment leaves it.
+function insideRoot(base, full) {
+  const rel = path.relative(base, full);
+  return !(rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel));
+}
+
+// A symlink inside the checkout can still point outside it, so compare the real paths too.
+function realInside(base, full) {
+  try { return insideRoot(fs.realpathSync(base), fs.realpathSync(full)); } catch { return false; }
 }
 
 // Only files inside this checkout count; a link that leaves it is reported, never looked up.
 function localLinkOk(target, root) {
-  const file = decodeOrNull(target.split("#")[0]);
+  const file = linkFile(target);
   if (file === null) return false;
   if (!file) return true;
-  const rel = path.relative(path.resolve(root), path.resolve(root, file));
-  if (path.isAbsolute(file) || rel.startsWith("..") || path.isAbsolute(rel)) return false;
-  return fs.existsSync(path.resolve(root, file));
+  const base = path.resolve(root);
+  const full = path.resolve(base, file);
+  if (!insideRoot(base, full) || !fs.existsSync(full)) return false;
+  return realInside(base, full);
 }
 
 // A Mermaid error message can quote the diagram; keep only the file and the line number.
