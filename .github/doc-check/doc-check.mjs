@@ -33,8 +33,9 @@ export function checkHeadings(spec) {
 export function checkLinks(markdown, root, label) {
   const text = markdown.replace(/```[\s\S]*?```/gu, "").replace(/`[^`\n]*`/gu, "");
   const bad = [];
-  for (const m of text.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/gu)) {
-    const target = m[1];
+  // A link target is either plain (no spaces) or wrapped in <angle brackets> (may hold spaces).
+  for (const m of text.matchAll(/\]\((?:<([^<>\n]*)>|([^)\s]+))(?:\s+"[^"]*")?\)/gu)) {
+    const target = m[1] ?? m[2];
     if (/^[a-z][a-z0-9+.-]*:/iu.test(target) || target.startsWith("#")) continue;
     if (!localLinkOk(target, root)) bad.push(`${label} -> ${target}`);
   }
