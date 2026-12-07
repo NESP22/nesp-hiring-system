@@ -1,0 +1,61 @@
+name: Doc check
+
+# NESP cleanup plan steps 5 and 6: SPEC.md headings, local doc links, Mermaid diagrams,
+# and "a workflow / dependency / deploy change updates the spec in the same PR".
+# The checker and its two npm packages live in a temp folder, never in the repo.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  doc-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+      - name: Install the Mermaid checker in a temp folder
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/dc"
+          # On a pull request, judge it with the checker from the base branch, so a PR cannot
+          # weaken the checker that judges it. Only the PR that first adds the checker uses its own copy.
+          if [[ "$EVENT_NAME" == "pull_request" ]] && git cat-file -e "$BASE_SHA:.github/doc-check/doc-check.mjs" 2>/dev/null; then
+            git show "$BASE_SHA:.github/doc-check/doc-check.mjs" > "$RUNNER_TEMP/dc/doc-check.mjs"
+            echo "Using the doc checker from the base branch."
+          else
+            cp .github/doc-check/doc-check.mjs "$RUNNER_TEMP/dc/"
+          fi
+          cd "$RUNNER_TEMP/dc"
+          npm init -y >/dev/null
+          npm i --no-audit --no-fund --ignore-scripts mermaid@11.17.2 jsdom@25.0.1 >/dev/null
+      - name: List the files this pull request changes
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          git diff --name-only "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/changed.txt"
+          printf '%s' "$PR_BODY" > "$RUNNER_TEMP/body.txt"
+          echo "DOC_CHECK_CHANGED_FILES=$RUNNER_TEMP/changed.txt" >> "$GITHUB_ENV"
+          echo "DOC_CHECK_PR_BODY_FILE=$RUNNER_TEMP/body.txt" >> "$GITHUB_ENV"
+      - name: Doc check
+        shell: bash
+        run: node "$RUNNER_TEMP/dc/doc-check.mjs"
