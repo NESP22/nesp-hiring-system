@@ -36,11 +36,29 @@ export function checkLinks(markdown, root, label) {
   for (const m of text.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/gu)) {
     const target = m[1];
     if (/^[a-z][a-z0-9+.-]*:/iu.test(target) || target.startsWith("#")) continue;
-    const file = decodeURIComponent(target.split("#")[0]);
-    if (!file) continue;
-    if (!fs.existsSync(path.resolve(root, file))) bad.push(`${label} -> ${target}`);
+    if (!localLinkOk(target, root)) bad.push(`${label} -> ${target}`);
   }
   return bad;
+}
+
+function decodeOrNull(s) {
+  try { return decodeURIComponent(s); } catch { return null; }
+}
+
+// Only files inside this checkout count; a link that leaves it is reported, never looked up.
+function localLinkOk(target, root) {
+  const file = decodeOrNull(target.split("#")[0]);
+  if (file === null) return false;
+  if (!file) return true;
+  const rel = path.relative(path.resolve(root), path.resolve(root, file));
+  if (path.isAbsolute(file) || rel.startsWith("..") || path.isAbsolute(rel)) return false;
+  return fs.existsSync(path.resolve(root, file));
+}
+
+// A Mermaid error message can quote the diagram; keep only the file and the line number.
+export function mermaidProblem(file, e) {
+  const line = /line (\d+)/iu.exec(String(e?.message || e))?.[1];
+  return `docs/${file} does not parse${line ? ` (line ${line})` : ""}`;
 }
 
 export function specRuleViolations(changedFiles, prBody) {
@@ -69,7 +87,7 @@ async function parseMermaidFiles(root) {
   const bad = [];
   for (const f of files) {
     try { await mermaid.parse(fs.readFileSync(path.join(dir, f), "utf8")); }
-    catch (e) { bad.push(`docs/${f}: ${String(e?.message || e).split("\n")[0]}`); }
+    catch (e) { bad.push(mermaidProblem(f, e)); }
   }
   return bad;
 }
